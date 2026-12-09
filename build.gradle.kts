@@ -55,6 +55,12 @@ micronaut {
     }
 }
 
+tasks.withType<io.micronaut.gradle.openapi.tasks.OpenApiServerGenerator>().configureEach {
+    doFirst {
+        outputDirectory.get().asFile.deleteRecursively()
+    }
+}
+
 val npmInstall by tasks.registering(Exec::class) {
     workingDir("frontend")
     commandLine("npm", "ci")
