@@ -30,22 +30,24 @@ frontend are reloaded by the development server.
 ## Backend layers
 
 - **API:** `src/main/openapi/tee-times.yml` is the source of truth. Gradle
-  generates Kotlin server interfaces and models under `build/generated/openapi`
-  during compilation. The contract is initially empty: no business endpoints are
-  defined yet. For each API, implement the generated interface in a handwritten
-  Micronaut controller and delegate to an injected service or command handler;
-  do not edit generated files.
+  generates reactive Kotlin server interfaces and models under
+  `build/generated/openapi` during compilation. The contract is initially empty:
+  no business endpoints are defined yet. For each API, implement the generated
+  interface in a handwritten Micronaut controller and delegate to an injected
+  service or command handler; do not edit generated files.
 - **Service and domain:** represent requests to change state as `Command`s and
-  implement `CommandHandler<C, R>` in services. Represent domain facts as
+  implement `CommandHandler<C, R>` in services, returning reactive types such as
+  Reactor `Mono` or `Flux` when appropriate. Represent domain facts as
   `DomainEvent`s. Services can publish events using Micronaut's
   `ApplicationEventPublisher` and consumers can use `@EventListener`. These
   events are in-process, not durable or automatically tied to a database
   transaction; delivery guarantees must be designed with each use case.
-- **Persistence:** Micronaut Data JDBC and its annotation processor are
-  configured. Define Kotlin `@MappedEntity` types and `@JdbcRepository`
-  interfaces when a domain needs persistence. Choose a SQL dialect, JDBC driver,
-  datasource configuration, and migration strategy for that domain; no database
-  or credentials are configured by this scaffold.
+- **Persistence:** Micronaut Data R2DBC and its annotation processor are
+  configured. Define Kotlin `@MappedEntity` types and `@R2dbcRepository`
+  interfaces based on `ReactorCrudRepository` for reactive database access.
+  Choose a matching R2DBC driver, SQL dialect, datasource configuration, and
+  migration strategy when a domain needs persistence; no database or credentials
+  are configured by this scaffold.
 
 Run `./gradlew generateServerOpenApiApis generateServerOpenApiModels` to
 generate the API without building the application.

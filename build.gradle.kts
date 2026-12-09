@@ -16,13 +16,13 @@ dependencies {
     kapt("io.micronaut:micronaut-inject-java")
     kapt("io.micronaut.data:micronaut-data-processor")
     kapt("io.micronaut.validation:micronaut-validation-processor")
-    implementation("io.micronaut.data:micronaut-data-jdbc")
+    implementation("io.micronaut.data:micronaut-data-r2dbc")
     implementation("io.micronaut:micronaut-http-server-netty")
     implementation("io.micronaut:micronaut-jackson-databind")
     implementation("io.micronaut.kotlin:micronaut-kotlin-runtime")
+    implementation("io.micronaut.reactor:micronaut-reactor")
     implementation("io.micronaut.validation:micronaut-validation")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
-    runtimeOnly("io.micronaut.sql:micronaut-jdbc-hikari")
     runtimeOnly("ch.qos.logback:logback-classic")
 }
 
@@ -48,7 +48,8 @@ micronaut {
             apiPackageName.set("com.kenjdavidson.teetimes.api")
             modelPackageName.set("com.kenjdavidson.teetimes.api.model")
             serializationFramework.set("JACKSON")
-            useReactive.set(false)
+            useReactive.set(true)
+            fluxForArrays.set(true)
             useAuth.set(false)
             generatedAnnotation.set(false)
         }
