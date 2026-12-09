@@ -1,0 +1,63 @@
+plugins {
+    kotlin("jvm") version "2.2.21"
+    kotlin("kapt") version "2.2.21"
+    id("io.micronaut.application") version "4.6.2"
+}
+
+version = "0.1.0"
+group = "com.kenjdavidson.teetimes"
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    kapt("io.micronaut:micronaut-inject-java")
+    implementation("io.micronaut:micronaut-http-server-netty")
+    implementation("io.micronaut:micronaut-jackson-databind")
+    implementation("io.micronaut.kotlin:micronaut-kotlin-runtime")
+    implementation("org.jetbrains.kotlin:kotlin-reflect")
+    runtimeOnly("ch.qos.logback:logback-classic")
+}
+
+application {
+    mainClass = "com.kenjdavidson.teetimes.ApplicationKt"
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+micronaut {
+    runtime("netty")
+    testRuntime("junit5")
+    processing {
+        incremental(true)
+        annotations("com.kenjdavidson.teetimes.*")
+    }
+}
+
+val npmInstall by tasks.registering(Exec::class) {
+    workingDir("frontend")
+    commandLine("npm", "ci")
+    inputs.files("frontend/package.json", "frontend/package-lock.json")
+    outputs.dir("frontend/node_modules")
+}
+
+val npmBuild by tasks.registering(Exec::class) {
+    dependsOn(npmInstall)
+    workingDir("frontend")
+    commandLine("npm", "run", "build")
+    inputs.files(fileTree("frontend") {
+        exclude("node_modules/**", "dist/**")
+    })
+    outputs.dir("frontend/dist")
+}
+
+tasks.processResources {
+    dependsOn(npmBuild)
+    from("frontend/dist") {
+        into("public")
+    }
+}
