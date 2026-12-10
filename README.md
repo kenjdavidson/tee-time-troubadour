@@ -1,7 +1,8 @@
 # Tee Time Troubadour
 
 Scaffolding for a tee time, tournament, and match scheduling application.
-The backend uses Kotlin and Micronaut; the frontend uses React and Redux Toolkit.
+The backend uses Kotlin and Micronaut; the frontend uses React, TypeScript,
+Material UI, React Router, and Redux Toolkit.
 
 ## Requirements
 
@@ -32,6 +33,9 @@ npm run dev
 
 Vite prints its local URL (normally http://localhost:5173). Changes to the
 frontend are reloaded by the development server.
+The frontend uses React Router framework mode with client-side rendering. The
+backend serves the SPA shell for direct requests to `/login` and `/profile`;
+add new frontend page paths to `SpaController` when adding routes.
 
 ## Unit tests
 

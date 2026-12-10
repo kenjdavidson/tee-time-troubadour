@@ -1,4 +1,3 @@
-body {
-  font-family: system-ui, sans-serif;
-  margin: 2rem;
+html, body, #root {
+  min-height: 100%;
 }

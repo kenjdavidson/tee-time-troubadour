@@ -105,14 +105,14 @@ val npmBuild by tasks.registering(Exec::class) {
     workingDir("frontend")
     commandLine("npm", "run", "build")
     inputs.files(fileTree("frontend") {
-        exclude("node_modules/**", "dist/**")
+        exclude("node_modules/**", "dist/**", ".react-router/**")
     })
     outputs.dir("frontend/dist")
 }
 
 tasks.processResources {
     dependsOn(npmBuild)
-    from("frontend/dist") {
+    from("frontend/dist/client") {
         into("public")
     }
 }
