@@ -1,10 +1,16 @@
-import { createSlice } from '@reduxjs/toolkit'
+import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
+
+interface AuthState {
+  accessToken: string | null
+}
+
+const initialState: AuthState = { accessToken: null }
 
 const authSlice = createSlice({
   name: 'auth',
-  initialState: { accessToken: null },
+  initialState,
   reducers: {
-    setAccessToken: (state, action) => {
+    setAccessToken: (state, action: PayloadAction<string>) => {
       state.accessToken = action.payload
     },
     clearAccessToken: (state) => {

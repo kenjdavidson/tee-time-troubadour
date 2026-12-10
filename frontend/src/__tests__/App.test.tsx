@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { waitFor } from '@testing-library/react'
 import { Provider } from 'react-redux'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 import App from '../App'
 import { makeStore } from '../store'
@@ -10,13 +11,26 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function renderApp() {
-  return render(<Provider store={makeStore()}><App /></Provider>)
+function Location() {
+  const { pathname } = useLocation()
+  return <span data-testid="location">{pathname}</span>
+}
+
+function renderApp(path = '/') {
+  return render(<Provider store={makeStore()}><MemoryRouter initialEntries={[path]}><App /><Location /></MemoryRouter></Provider>)
 }
 
 test('renders the application heading', () => {
   renderApp()
   expect(screen.getByRole('heading', { name: 'Tee Time Troubadour' })).toBeTruthy()
+  expect(screen.getByRole('tab', { name: 'Login' }).getAttribute('aria-selected')).toBe('true')
+  expect(screen.getByTestId('location').textContent).toBe('/login')
+})
+
+test('redirects unauthenticated profile visits to login', () => {
+  renderApp('/profile')
+  expect(screen.getByTestId('location').textContent).toBe('/login')
+  expect(screen.getByRole('heading', { name: 'Sign in' })).toBeTruthy()
 })
 
 test('signs in and loads the profile', async () => {
@@ -32,16 +46,18 @@ test('signs in and loads the profile', async () => {
   vi.stubGlobal('fetch', fetch)
   renderApp()
 
-  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'golfer@example.com' } })
-  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'long-enough-password' } })
+  fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: 'golfer@example.com' } })
+  fireEvent.change(screen.getByLabelText(/^Password/), { target: { value: 'long-enough-password' } })
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
 
   expect(await screen.findByText('golfer@example.com (USER)')).toBeTruthy()
+  expect(screen.getByTestId('location').textContent).toBe('/profile')
   expect(fetch).toHaveBeenCalledTimes(2)
   expect(fetch.mock.calls[0][0].url).toContain('/api/login')
   expect(fetch.mock.calls[1][0].headers.get('Authorization')).toBe(['Bearer', 'test-token'].join(' '))
   fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
   await waitFor(() => expect(screen.getByRole('heading', { name: 'Sign in' })).toBeTruthy())
+  expect(screen.getByTestId('location').textContent).toBe('/login')
 })
 
 test('registers before signing in', async () => {
@@ -61,9 +77,9 @@ test('registers before signing in', async () => {
   vi.stubGlobal('fetch', fetch)
   renderApp()
 
-  fireEvent.click(screen.getByRole('button', { name: 'Create an account' }))
-  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'new@example.com' } })
-  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'long-enough-password' } })
+  fireEvent.click(screen.getByRole('tab', { name: 'Register' }))
+  fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: 'new@example.com' } })
+  fireEvent.change(screen.getByLabelText(/^Password/), { target: { value: 'long-enough-password' } })
   fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
 
   expect(await screen.findByText('new@example.com (USER)')).toBeTruthy()
@@ -74,14 +90,32 @@ test('registers before signing in', async () => {
   ])
 })
 
+test('allows signing out when the profile fails to load', async () => {
+  vi.stubGlobal('fetch', vi.fn()
+    .mockResolvedValueOnce(new Response(JSON.stringify({ access_token: 'test-token' }), {
+      status: 200, headers: { 'Content-Type': 'application/json' },
+    }))
+    .mockResolvedValueOnce(new Response('{}', {
+      status: 401, headers: { 'Content-Type': 'application/json' },
+    })))
+  renderApp()
+  fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: 'golfer@example.com' } })
+  fireEvent.change(screen.getByLabelText(/^Password/), { target: { value: 'long-enough-password' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+  expect(await screen.findByRole('alert')).toBeTruthy()
+  expect(screen.getByTestId('location').textContent).toBe('/profile')
+  fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+  expect(screen.getByTestId('location').textContent).toBe('/login')
+})
+
 test('shows an error when login fails', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}', {
     status: 401,
     headers: { 'Content-Type': 'application/json' },
   })))
   renderApp()
-  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'golfer@example.com' } })
-  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'wrong-password' } })
+  fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: 'golfer@example.com' } })
+  fireEvent.change(screen.getByLabelText(/^Password/), { target: { value: 'wrong-password' } })
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
   expect(await screen.findByRole('alert')).toBeTruthy()
 })

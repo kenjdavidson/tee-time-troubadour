@@ -6,7 +6,7 @@ afterEach(cleanup)
 
 test('shows profile details and signs out', () => {
   const onSignOut = vi.fn()
-  render(<ProfileView profile={{ email: 'golfer@example.com', role: 'USER' }} onSignOut={onSignOut} />)
+  render(<ProfileView profile={{ id: 'profile-id', email: 'golfer@example.com', role: 'USER' }} onSignOut={onSignOut} />)
 
   expect(screen.getByRole('heading', { name: 'Profile' })).toBeTruthy()
   expect(screen.getByText('golfer@example.com (USER)')).toBeTruthy()
