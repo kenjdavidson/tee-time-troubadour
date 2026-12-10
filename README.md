@@ -13,8 +13,14 @@ The backend uses Kotlin and Micronaut; the frontend uses React and Redux Toolkit
 Start the backend from the repository root:
 
 ```sh
+mkdir -p .local-data
+export JWT_GENERATOR_SIGNATURE_SECRET="$(openssl rand -hex 32)"
 ./gradlew run
 ```
+
+Keep the signing secret stable across restarts if existing tokens should remain
+valid. In production, supply a strong, randomly generated secret through
+`JWT_GENERATOR_SIGNATURE_SECRET`; do not commit it.
 
 In another terminal, start the frontend development server:
 
@@ -44,7 +50,7 @@ workflow file itself.
 
 The backend now ships with a default local SQLite profile and a production PostgreSQL profile. Local development runs Flyway automatically on startup; production disables the app-level migration step so tagged-release migrations can run explicitly in CI/CD.
 
-- Local development: uses the JDBC SQLite datasource at `.local-data/tee-time-troubadour.db` via `application-local.properties` and runs Flyway on startup.
+- Local development: uses the JDBC SQLite datasource at `.local-data/tee-time-troubadour.db` via `application-local.yml` and runs Flyway on startup.
 - Production: expects `DATABASE_URL`, `DATABASE_USERNAME`, and `DATABASE_PASSWORD` to be supplied as environment variables or GitHub Actions secrets.
 - Release migrations: run with `./gradlew flywayMigrate` from the GitHub Action workflow in `.github/workflows/migrate-database.yml` when a `v*` tag is pushed.
 
@@ -52,10 +58,10 @@ The backend now ships with a default local SQLite profile and a production Postg
 
 - **API:** `src/main/openapi/tee-times.yml` is the source of truth. Gradle
   generates reactive Kotlin server interfaces and models under
-  `build/generated/openapi` during compilation. The contract is initially empty:
-  no business endpoints are defined yet. For each API, implement the generated
+  `build/generated/openapi` during compilation. For each API, implement the generated
   interface in a handwritten Micronaut controller and delegate to an injected
-  service or command handler; do not edit generated files.
+  service or command handler; do not edit generated files. The `/api/login` endpoint
+  is provided by Micronaut Security.
 - **Service and domain:** represent requests to change state as `Command`s and
   implement `CommandHandler<C, R>` in services, returning reactive types such as
   Reactor `Mono` or `Flux` when appropriate. Represent domain facts as
@@ -63,12 +69,32 @@ The backend now ships with a default local SQLite profile and a production Postg
   `ApplicationEventPublisher` and consumers can use `@EventListener`. These
   events are in-process, not durable or automatically tied to a database
   transaction; delivery guarantees must be designed with each use case.
-- **Persistence:** Micronaut Data R2DBC and its annotation processor are
-  configured. Define Kotlin `@MappedEntity` types and `@R2dbcRepository`
-  interfaces based on `ReactorCrudRepository` for reactive database access.
-  Choose a matching R2DBC driver, SQL dialect, datasource configuration, and
-  migration strategy when a domain needs persistence; no database or credentials
-  are configured by this scaffold.
+- **Persistence:** Micronaut Data JDBC entities and repositories use the
+  configured datasource, which supports SQLite locally and PostgreSQL in
+  production. Account registration writes the profile and local credentials
+  together through a transactional account service.
+
+## Accounts and authentication
+
+Create an account in the UI or with `POST /api/users` using `email` and
+`password`. Passwords must be at least 12 characters and at most 72 UTF-8 bytes.
+Micronaut Security's `POST /api/login` accepts `username` (the email) and `password`
+and returns a one-hour access token. Send it in the `Authorization` header
+using the `Bearer` scheme when calling
+`GET /api/users/me` to retrieve the current profile. The UI keeps the session
+only in memory; reloading or signing out requires another login. Tokens are not
+revoked on sign-out and remain valid until they expire.
+
+Every new account has the `USER` role. An operator can grant `ADMIN` by updating
+`user_profiles.role` for the intended profile directly in the database; never
+grant it based solely on a user-supplied email. Role changes are reflected in
+new tokens, so existing tokens retain their previous roles until expiry.
+Credentials are separate from profiles; future provider identities must be
+linked explicitly and securely, not automatically merged by email.
+
+Deploy behind HTTPS and configure rate limiting for registration and login at
+the gateway. Email addresses are not verified and password reset is not yet
+available.
 
 Run `./gradlew generateServerOpenApiApis generateServerOpenApiModels` to
 generate the API without building the application.

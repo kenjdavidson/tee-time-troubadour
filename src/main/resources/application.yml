@@ -1,6 +1,33 @@
 micronaut:
   application:
     name: tee-time-troubadour
+  security:
+    authentication: "bearer"
+    endpoints:
+      login:
+        path: /api/login
+    intercept-url-map:
+      - pattern: /
+        http-method: GET
+        access: [isAnonymous()]
+      - pattern: /index.html
+        http-method: GET
+        access: [isAnonymous()]
+      - pattern: /assets/**
+        http-method: GET
+        access: [isAnonymous()]
+      - pattern: /favicon.ico
+        http-method: GET
+        access: [isAnonymous()]
+    token:
+      jwt:
+        signatures:
+          secret:
+            generator:
+              secret: ${JWT_GENERATOR_SIGNATURE_SECRET}
+        generator:
+          access-token:
+            expiration: 3600
   environments: local
   router:
     static-resources:
