@@ -69,9 +69,10 @@ The backend now ships with a default local SQLite profile and a production Postg
   `ApplicationEventPublisher` and consumers can use `@EventListener`. These
   events are in-process, not durable or automatically tied to a database
   transaction; delivery guarantees must be designed with each use case.
-- **Persistence:** the configured JDBC datasource supports SQLite locally and
-  PostgreSQL in production. Account registration writes the profile and local
-  credentials together in a transaction.
+- **Persistence:** Micronaut Data JDBC entities and repositories use the
+  configured datasource, which supports SQLite locally and PostgreSQL in
+  production. Account registration writes the profile and local credentials
+  together through a transactional account service.
 
 ## Accounts and authentication
 

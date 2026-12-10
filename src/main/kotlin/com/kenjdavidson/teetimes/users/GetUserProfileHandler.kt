@@ -5,7 +5,7 @@ import jakarta.inject.Singleton
 
 @Singleton
 class GetUserProfileHandler(
-    private val repository: UserAccountRepository,
+    private val repository: UserProfileRepository,
 ) : CommandHandler<GetUserProfile, UserProfile?> {
-    override fun handle(command: GetUserProfile): UserProfile? = repository.findProfileById(command.id)
+    override fun handle(command: GetUserProfile): UserProfile? = repository.findById(command.id).orElse(null)
 }

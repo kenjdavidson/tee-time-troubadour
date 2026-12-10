@@ -9,7 +9,7 @@ import java.util.UUID
 
 @Singleton
 class RegisterUserHandler(
-    private val repository: UserAccountRepository,
+    private val accountService: UserAccountService,
     private val events: ApplicationEventPublisher<UserRegistered>,
 ) : CommandHandler<RegisterUser, UserProfile> {
     private val encoder = BCryptPasswordEncoder()
@@ -23,7 +23,7 @@ class RegisterUserHandler(
         }
         val profile = UserProfile(UUID.randomUUID().toString(), email, "USER")
         val credential = LocalCredential(profile.id, email, encoder.encode(command.password))
-        repository.create(profile, credential)
+        accountService.create(profile, credential)
         events.publishEvent(UserRegistered(profile.id))
         return profile
     }

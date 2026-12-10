@@ -21,13 +21,15 @@ test('allows account creation and shows errors', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Create an account' }))
 
   expect(screen.getByRole('heading', { name: 'Create account' })).toBeTruthy()
-  expect(onModeChange).toHaveBeenCalledOnce()
+  expect(onModeChange).toHaveBeenCalledWith('login', 'register')
   expect(screen.getByLabelText('Password').minLength).toBe(12)
   expect(screen.getByRole('alert').textContent).toBe('Could not sign in')
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'new@example.com' } })
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'long-enough-password' } })
   fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
   expect(onSubmit).toHaveBeenCalledWith('new@example.com', 'long-enough-password', true)
+  fireEvent.click(screen.getByRole('button', { name: 'Already have an account? Sign in' }))
+  expect(onModeChange).toHaveBeenLastCalledWith('register', 'login')
 })
 
 test('disables submission while busy', () => {

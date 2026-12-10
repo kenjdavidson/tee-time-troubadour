@@ -11,6 +11,13 @@ function CreateProfileView({ busy, error, onSubmit, onModeChange = () => {} }) {
     setPassword('')
   }
 
+  function changeMode() {
+    const previousMode = registering ? 'register' : 'login'
+    const nextMode = registering ? 'login' : 'register'
+    setRegistering(!registering)
+    onModeChange(previousMode, nextMode)
+  }
+
   return (
     <section>
       <h2>{registering ? 'Create account' : 'Sign in'}</h2>
@@ -26,10 +33,7 @@ function CreateProfileView({ busy, error, onSubmit, onModeChange = () => {} }) {
         <button type="submit" disabled={busy}>{registering ? 'Create account' : 'Sign in'}</button>
       </form>
       {error && <p role="alert">{error}</p>}
-      <button type="button" onClick={() => {
-        setRegistering(!registering)
-        onModeChange()
-      }}>
+      <button type="button" onClick={changeMode}>
         {registering ? 'Already have an account? Sign in' : 'Create an account'}
       </button>
     </section>

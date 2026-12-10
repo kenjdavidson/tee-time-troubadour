@@ -8,15 +8,16 @@ import java.util.UUID
 
 @Singleton
 class AuthenticateUserHandler(
-    private val repository: UserAccountRepository,
+    private val profileRepository: UserProfileRepository,
+    private val credentialRepository: LocalCredentialRepository,
 ) : CommandHandler<AuthenticateUser, UserProfile?> {
     private val encoder = BCryptPasswordEncoder()
     private val dummyHash = encoder.encode(UUID.randomUUID().toString())
 
     override fun handle(command: AuthenticateUser): UserProfile? {
-        val credential = repository.findCredentialByEmail(normalizeEmail(command.email))
+        val credential = credentialRepository.findByEmail(normalizeEmail(command.email))
         val matches = encoder.matches(command.password, credential?.passwordHash ?: dummyHash)
         if (!matches || command.password.toByteArray(StandardCharsets.UTF_8).size > 72) return null
-        return credential?.let { repository.findProfileById(it.profileId) }
+        return credential?.let { profileRepository.findById(it.profileId).orElse(null) }
     }
 }
