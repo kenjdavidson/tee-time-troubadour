@@ -27,6 +27,19 @@ npm run dev
 Vite prints its local URL (normally http://localhost:5173). Changes to the
 frontend are reloaded by the development server.
 
+## Unit tests
+
+Run backend Kotest tests with `./gradlew test -x npmBuild`. The exclusion keeps
+backend tests independent of the frontend production build. Run frontend React
+Testing Library tests with `cd frontend && npm ci && npm test`.
+
+The pull request workflow runs each unit test suite only when its files change.
+Both checks are always reported, including when a suite does not need to run.
+To require them before merging, configure the branch protection rule or
+ruleset for the target branch to require **Backend unit tests** and
+**Frontend unit tests**. GitHub repository settings cannot be enforced by the
+workflow file itself.
+
 ## Database and migrations
 
 The backend now ships with a default local SQLite profile and a production PostgreSQL profile. Local development runs Flyway automatically on startup; production disables the app-level migration step so tagged-release migrations can run explicitly in CI/CD.

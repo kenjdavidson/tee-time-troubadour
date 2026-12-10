@@ -1,0 +1,83 @@
+name: Unit tests
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: filter
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git diff --name-only --no-renames -z "$BASE_SHA" HEAD > "$RUNNER_TEMP/changed-files"
+          backend=false
+          frontend=false
+          while IFS= read -r -d '' file; do
+            case "$file" in
+              .github/workflows/unit-tests.yml) backend=true; frontend=true ;;
+              frontend/*) frontend=true ;;
+              *.md) ;;
+              *) backend=true ;;
+            esac
+          done < "$RUNNER_TEMP/changed-files"
+          echo "backend=$backend" >> "$GITHUB_OUTPUT"
+          echo "frontend=$frontend" >> "$GITHUB_OUTPUT"
+
+  backend:
+    name: Backend unit tests
+    needs: changes
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require change detection
+        if: needs.changes.result != 'success'
+        run: exit 1
+      - uses: actions/checkout@v4
+        if: needs.changes.outputs.backend == 'true'
+      - uses: actions/setup-java@v4
+        if: needs.changes.outputs.backend == 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Run backend unit tests
+        if: needs.changes.outputs.backend == 'true'
+        run: ./gradlew test -x npmBuild
+
+  frontend:
+    name: Frontend unit tests
+    needs: changes
+    if: always()
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Require change detection
+        if: needs.changes.result != 'success'
+        run: exit 1
+      - uses: actions/checkout@v4
+        if: needs.changes.outputs.frontend == 'true'
+      - uses: actions/setup-node@v4
+        if: needs.changes.outputs.frontend == 'true'
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install dependencies
+        if: needs.changes.outputs.frontend == 'true'
+        run: npm ci
+      - name: Run frontend unit tests
+        if: needs.changes.outputs.frontend == 'true'
+        run: npm test
