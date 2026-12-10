@@ -31,8 +31,8 @@ frontend are reloaded by the development server.
 
 The backend now ships with a default local SQLite profile and a production PostgreSQL profile. Local development runs Flyway automatically on startup; production disables the app-level migration step so tagged-release migrations can run explicitly in CI/CD.
 
-- Local development: uses `datasources.default` and `r2dbc.datasources.default` against `.local-data/tee-time-troubadour.db` via `application-local.properties`.
-- Production: expects `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, and `DATABASE_R2DBC_URL` to be supplied as environment variables or GitHub Actions secrets.
+- Local development: uses the JDBC SQLite datasource at `.local-data/tee-time-troubadour.db` via `application-local.properties` and runs Flyway on startup.
+- Production: expects `DATABASE_URL`, `DATABASE_USERNAME`, and `DATABASE_PASSWORD` to be supplied as environment variables or GitHub Actions secrets.
 - Release migrations: run with `./gradlew flywayMigrate` from the GitHub Action workflow in `.github/workflows/migrate-database.yml` when a `v*` tag is pushed.
 
 ## Backend layers

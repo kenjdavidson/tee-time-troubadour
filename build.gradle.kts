@@ -26,11 +26,9 @@ dependencies {
     implementation("io.micronaut.reactor:micronaut-reactor")
     implementation("io.micronaut.validation:micronaut-validation")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
-    implementation("io.r2dbc:r2dbc-postgresql:0.8.13.RELEASE")
     implementation("org.postgresql:postgresql:42.7.12")
-    implementation("io.r2dbc:r2dbc-pool:1.0.2.RELEASE")
     runtimeOnly("org.flywaydb:flyway-database-postgresql")
-    runtimeOnly("io.r2dbc:r2dbc-sqlite:0.8.2.RELEASE")
+    runtimeOnly("org.flywaydb:flyway-database-sqlite")
     runtimeOnly("org.xerial:sqlite-jdbc:3.46.0.1")
     runtimeOnly("ch.qos.logback:logback-classic")
 }

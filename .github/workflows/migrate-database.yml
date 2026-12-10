@@ -27,5 +27,4 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DATABASE_USERNAME: ${{ secrets.DATABASE_USERNAME }}
           DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
-          DATABASE_R2DBC_URL: ${{ secrets.DATABASE_R2DBC_URL }}
         run: ./gradlew flywayMigrate
