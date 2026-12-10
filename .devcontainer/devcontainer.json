@@ -1,0 +1,29 @@
+{
+  "name": "Tee Time Troubadour",
+  "image": "mcr.microsoft.com/devcontainers/java:1-17-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "24"
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "vscjava.vscode-java-pack",
+        "JetBrains.kotlin-server",
+        "dbaeumer.vscode-eslint",
+        "vitest.explorer"
+      ],
+      "settings": {
+        "eslint.workingDirectories": [{ "directory": "frontend" }],
+        "vitest.cliArguments": "--environment=jsdom"
+      }
+    }
+  },
+  "forwardPorts": [8080, 5173],
+  "portsAttributes": {
+    "8080": { "label": "Micronaut backend" },
+    "5173": { "label": "Frontend development server" }
+  },
+  "postCreateCommand": "mkdir -p .local-data && npm ci --prefix frontend"
+}
