@@ -30,6 +30,12 @@ dependencies {
     runtimeOnly("org.flywaydb:flyway-database-postgresql")
     runtimeOnly("org.xerial:sqlite-jdbc:3.46.0.1")
     runtimeOnly("ch.qos.logback:logback-classic")
+    testImplementation("io.kotest:kotest-runner-junit5-jvm:6.2.7")
+    testImplementation("io.kotest:kotest-assertions-core-jvm:6.2.7")
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 application {
