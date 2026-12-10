@@ -5,7 +5,7 @@ import io.micronaut.transaction.annotation.Transactional
 import jakarta.inject.Singleton
 
 @Singleton
-open class UserAccountService(
+open class UserAccountRegistrationService(
     private val profileRepository: UserProfileRepository,
     private val credentialRepository: LocalCredentialRepository,
 ) {
