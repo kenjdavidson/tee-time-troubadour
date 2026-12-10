@@ -2,6 +2,7 @@ plugins {
     kotlin("jvm") version "2.2.21"
     kotlin("kapt") version "2.2.21"
     id("io.micronaut.application") version "4.6.2"
+    id("io.micronaut.openapi") version "4.6.2"
 }
 
 version = "0.1.0"
@@ -13,9 +14,14 @@ repositories {
 
 dependencies {
     kapt("io.micronaut:micronaut-inject-java")
+    kapt("io.micronaut.data:micronaut-data-processor")
+    kapt("io.micronaut.validation:micronaut-validation-processor")
+    implementation("io.micronaut.data:micronaut-data-r2dbc")
     implementation("io.micronaut:micronaut-http-server-netty")
     implementation("io.micronaut:micronaut-jackson-databind")
     implementation("io.micronaut.kotlin:micronaut-kotlin-runtime")
+    implementation("io.micronaut.reactor:micronaut-reactor")
+    implementation("io.micronaut.validation:micronaut-validation")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
     runtimeOnly("ch.qos.logback:logback-classic")
 }
@@ -35,6 +41,24 @@ micronaut {
     processing {
         incremental(true)
         annotations("com.kenjdavidson.teetimes.*")
+    }
+    openapi {
+        server(file("src/main/openapi/tee-times.yml")) {
+            lang.set("kotlin")
+            apiPackageName.set("com.kenjdavidson.teetimes.api")
+            modelPackageName.set("com.kenjdavidson.teetimes.api.model")
+            serializationFramework.set("JACKSON")
+            useReactive.set(true)
+            fluxForArrays.set(true)
+            useAuth.set(false)
+            generatedAnnotation.set(false)
+        }
+    }
+}
+
+tasks.withType<io.micronaut.gradle.openapi.tasks.OpenApiServerGenerator>().configureEach {
+    doFirst {
+        outputDirectory.get().asFile.deleteRecursively()
     }
 }
 
