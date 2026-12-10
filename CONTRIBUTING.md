@@ -17,6 +17,10 @@ forwarded **Frontend development server** port (5173) from the Ports tab; its
 private unless you intend to share access. Vite uses port 5173 in Codespaces
 and will report an error if it is already in use.
 
+Existing containers with the old `fwcd.kotlin` extension should uninstall or
+disable it when switching to Kotlin by JetBrains to avoid duplicate language
+features. Rebuild the container to apply the updated extension configuration.
+
 ### Local devcontainer
 
 Install Docker, VS Code, and the Dev Containers extension. Open the repository
