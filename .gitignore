@@ -28,3 +28,5 @@ replay_pid*
 .kotlin/
 .gradle/
 build/
+
+.local-data/

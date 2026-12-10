@@ -3,6 +3,7 @@ plugins {
     kotlin("kapt") version "2.2.21"
     id("io.micronaut.application") version "4.6.2"
     id("io.micronaut.openapi") version "4.6.2"
+    id("org.flywaydb.flyway") version "11.0.0"
 }
 
 version = "0.1.0"
@@ -16,18 +17,38 @@ dependencies {
     kapt("io.micronaut:micronaut-inject-java")
     kapt("io.micronaut.data:micronaut-data-processor")
     kapt("io.micronaut.validation:micronaut-validation-processor")
-    implementation("io.micronaut.data:micronaut-data-r2dbc")
+    implementation("io.micronaut.flyway:micronaut-flyway")
+    implementation("io.micronaut.sql:micronaut-jdbc-hikari")
     implementation("io.micronaut:micronaut-http-server-netty")
     implementation("io.micronaut:micronaut-jackson-databind")
     implementation("io.micronaut.kotlin:micronaut-kotlin-runtime")
     implementation("io.micronaut.reactor:micronaut-reactor")
     implementation("io.micronaut.validation:micronaut-validation")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
+    implementation("org.postgresql:postgresql:42.7.12")
+    implementation("org.yaml:snakeyaml")
+    runtimeOnly("org.flywaydb:flyway-database-postgresql")
+    runtimeOnly("org.xerial:sqlite-jdbc:3.46.0.1")
     runtimeOnly("ch.qos.logback:logback-classic")
 }
 
 application {
     mainClass = "com.kenjdavidson.teetimes.ApplicationKt"
+}
+
+val databaseUrl = System.getenv("DATABASE_URL") ?: "jdbc:sqlite:file:./.local-data/tee-time-troubadour.db?mode=rwc"
+val databaseUsername = System.getenv("DATABASE_USERNAME") ?: ""
+val databasePassword = System.getenv("DATABASE_PASSWORD") ?: ""
+val databaseDriver = if (databaseUrl.startsWith("jdbc:postgresql")) "org.postgresql.Driver" else "org.sqlite.JDBC"
+
+flyway {
+    url = databaseUrl
+    user = databaseUsername
+    password = databasePassword
+    driver = databaseDriver
+    locations = arrayOf("classpath:db/migration")
+    baselineOnMigrate = true
+    cleanDisabled = true
 }
 
 java {
