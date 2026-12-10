@@ -33,8 +33,9 @@ npm run dev
 
 Vite prints its local URL (normally http://localhost:5173). Changes to the
 frontend are reloaded by the development server.
-The frontend uses hash routes for the login and profile pages so navigation also
-works when the built application is served by the backend.
+The frontend uses React Router framework mode with client-side rendering. The
+backend serves the SPA shell for direct requests to `/login` and `/profile`;
+add new frontend page paths to `SpaController` when adding routes.
 
 ## Unit tests
 

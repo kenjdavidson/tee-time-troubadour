@@ -36,6 +36,15 @@ class AuthenticationHttpTest : DescribeSpec({
                         return client.send(builder.build(), HttpResponse.BodyHandlers.ofString())
                     }
 
+                    val shell = request("/")
+                    shell.statusCode() shouldBe 200
+                    for (path in listOf("/login", "/profile")) {
+                        val page = request(path)
+                        page.statusCode() shouldBe 200
+                        page.headers().firstValue("Content-Type").orElse("").startsWith("text/html") shouldBe true
+                        page.body() shouldBe shell.body()
+                    }
+                    request("/assets/missing.js").statusCode() shouldBe 404
                     request("/api/users/me").statusCode() shouldBe 401
                     val registration = """{"email":"golfer@example.com","password":"long-enough-password"}"""
                     val created = request("/api/users", registration)

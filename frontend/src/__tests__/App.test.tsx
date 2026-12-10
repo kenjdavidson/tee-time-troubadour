@@ -1,10 +1,13 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { waitFor } from '@testing-library/react'
 import { Provider } from 'react-redux'
-import { MemoryRouter, useLocation } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
 import App from '../App'
 import { makeStore } from '../store'
+import Index from '../routes/index'
+import Login from '../routes/login'
+import Profile from '../routes/profile'
 
 afterEach(() => {
   cleanup()
@@ -17,7 +20,21 @@ function Location() {
 }
 
 function renderApp(path = '/') {
-  return render(<Provider store={makeStore()}><MemoryRouter initialEntries={[path]}><App /><Location /></MemoryRouter></Provider>)
+  return render(
+    <Provider store={makeStore()}>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route element={<App />}>
+            <Route index element={<Index />} />
+            <Route path="login" element={<Login />} />
+            <Route path="profile" element={<Profile />} />
+            <Route path="*" element={<Index />} />
+          </Route>
+        </Routes>
+        <Location />
+      </MemoryRouter>
+    </Provider>,
+  )
 }
 
 test('renders the application heading', () => {
