@@ -24,6 +24,13 @@ in VS Code and select **Dev Containers: Reopen in Container**. The same setup,
 forwarded ports, and startup commands apply. Open http://localhost:5173 after
 starting both servers.
 
+### Local development with IntelliJ IDEA
+
+Open the repository root in IntelliJ IDEA as a Gradle project and use JDK 17
+for Gradle. Install Node.js and npm locally, then use the IDE's terminal to run
+the commands below. This option does not require Docker or VS Code; SQLite uses
+the same local database file.
+
 ### Starting the application
 
 These commands also work outside a container with the prerequisites installed.
