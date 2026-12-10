@@ -17,7 +17,6 @@ dependencies {
     kapt("io.micronaut:micronaut-inject-java")
     kapt("io.micronaut.data:micronaut-data-processor")
     kapt("io.micronaut.validation:micronaut-validation-processor")
-    implementation("io.micronaut.data:micronaut-data-r2dbc")
     implementation("io.micronaut.flyway:micronaut-flyway")
     implementation("io.micronaut.sql:micronaut-jdbc-hikari")
     implementation("io.micronaut:micronaut-http-server-netty")
@@ -28,7 +27,6 @@ dependencies {
     implementation("org.jetbrains.kotlin:kotlin-reflect")
     implementation("org.postgresql:postgresql:42.7.12")
     runtimeOnly("org.flywaydb:flyway-database-postgresql")
-    runtimeOnly("org.flywaydb:flyway-database-sqlite")
     runtimeOnly("org.xerial:sqlite-jdbc:3.46.0.1")
     runtimeOnly("ch.qos.logback:logback-classic")
 }
