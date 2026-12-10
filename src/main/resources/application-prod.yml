@@ -1,0 +1,20 @@
+micronaut:
+  environments: prod
+
+datasources:
+  default:
+    url: ${DATABASE_URL}
+    driverClassName: org.postgresql.Driver
+    username: ${DATABASE_USERNAME}
+    password: ${DATABASE_PASSWORD}
+    maximumPoolSize: 5
+
+flyway:
+  datasources:
+    default:
+      url: ${DATABASE_URL}
+      driver: org.postgresql.Driver
+      user: ${DATABASE_USERNAME}
+      password: ${DATABASE_PASSWORD}
+      locations: classpath:db/migration
+      enabled: false

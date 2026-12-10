@@ -1,0 +1,27 @@
+micronaut:
+  application:
+    name: tee-time-troubadour
+  environments: local
+  router:
+    static-resources:
+      default:
+        mapping: /**
+        paths: classpath:public
+
+datasources:
+  default:
+    url: jdbc:sqlite:file:./.local-data/tee-time-troubadour.db?mode=rwc
+    driverClassName: org.sqlite.JDBC
+    username: ""
+    password: ""
+
+flyway:
+  datasources:
+    default:
+      enabled: true
+      url: jdbc:sqlite:file:./.local-data/tee-time-troubadour.db?mode=rwc
+      driver: org.sqlite.JDBC
+      user: ""
+      password: ""
+      locations: classpath:db/migration
+      baselineOnMigrate: true

@@ -26,6 +26,7 @@ dependencies {
     implementation("io.micronaut.validation:micronaut-validation")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
     implementation("org.postgresql:postgresql:42.7.12")
+    implementation("org.yaml:snakeyaml")
     runtimeOnly("org.flywaydb:flyway-database-postgresql")
     runtimeOnly("org.xerial:sqlite-jdbc:3.46.0.1")
     runtimeOnly("ch.qos.logback:logback-classic")
