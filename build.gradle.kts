@@ -35,6 +35,21 @@ application {
     mainClass = "com.kenjdavidson.teetimes.ApplicationKt"
 }
 
+val databaseUrl = System.getenv("DATABASE_URL") ?: "jdbc:sqlite:file:./.local-data/tee-time-troubadour.db?mode=rwc"
+val databaseUsername = System.getenv("DATABASE_USERNAME") ?: ""
+val databasePassword = System.getenv("DATABASE_PASSWORD") ?: ""
+val databaseDriver = if (databaseUrl.startsWith("jdbc:postgresql")) "org.postgresql.Driver" else "org.sqlite.JDBC"
+
+flyway {
+    url = databaseUrl
+    user = databaseUsername
+    password = databasePassword
+    driver = databaseDriver
+    locations = arrayOf("classpath:db/migration")
+    baselineOnMigrate = true
+    cleanDisabled = true
+}
+
 java {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
