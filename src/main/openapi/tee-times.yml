@@ -39,7 +39,7 @@ paths:
                 $ref: '#/components/schemas/UserProfile'
         '401':
           description: Authentication required
-  /login:
+  /api/login:
     post:
       operationId: login
       tags: [Authentication]

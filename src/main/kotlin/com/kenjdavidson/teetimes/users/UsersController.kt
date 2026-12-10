@@ -16,12 +16,17 @@ import reactor.core.scheduler.Schedulers
 import java.util.UUID
 
 @Controller
-open class UsersController(private val accounts: UserAccounts, private val security: SecurityService) : UsersApi {
+open class UsersController(
+    private val registerUserHandler: RegisterUserHandler,
+    private val getUserProfileHandler: GetUserProfileHandler,
+    private val security: SecurityService,
+) : UsersApi {
     @Secured(SecurityRule.IS_ANONYMOUS)
     override fun registerUser(registration: Registration): Mono<HttpResponse<ApiUserProfile>> =
         Mono.fromCallable<HttpResponse<ApiUserProfile>> {
             try {
-                HttpResponse.created(accounts.handle(RegisterUser(registration.email, registration.password)).toApi())
+                val command = RegisterUser(registration.email, registration.password)
+                HttpResponse.created(registerUserHandler.handle(command).toApi())
             } catch (e: EmailAlreadyRegistered) {
                 throw HttpStatusException(HttpStatus.CONFLICT, "Email already registered")
             } catch (e: IllegalArgumentException) {
@@ -31,9 +36,12 @@ open class UsersController(private val accounts: UserAccounts, private val secur
 
     @Secured(SecurityRule.IS_AUTHENTICATED)
     override fun currentUser(): Mono<ApiUserProfile> {
-        val id = security.authentication.orElseThrow { HttpStatusException(HttpStatus.UNAUTHORIZED, "Authentication required") }.name
+        val id = security.authentication.orElseThrow {
+            HttpStatusException(HttpStatus.UNAUTHORIZED, "Authentication required")
+        }.name
         return Mono.fromCallable {
-            accounts.findProfile(id)?.toApi() ?: throw HttpStatusException(HttpStatus.UNAUTHORIZED, "Authentication required")
+            getUserProfileHandler.handle(GetUserProfile(id))?.toApi()
+                ?: throw HttpStatusException(HttpStatus.UNAUTHORIZED, "Authentication required")
         }.subscribeOn(Schedulers.boundedElastic())
     }
 

@@ -7,12 +7,14 @@ import io.micronaut.security.authentication.provider.HttpRequestExecutorAuthenti
 import jakarta.inject.Singleton
 
 @Singleton
-class LocalAuthenticationProvider(private val accounts: UserAccounts) : HttpRequestExecutorAuthenticationProvider<Any> {
+class LocalAuthenticationProvider(
+    private val authenticateUserHandler: AuthenticateUserHandler,
+) : HttpRequestExecutorAuthenticationProvider<Any> {
     override fun authenticate(
         requestContext: HttpRequest<Any>?,
         authRequest: AuthenticationRequest<String, String>,
     ): AuthenticationResponse {
-        val profile = accounts.authenticate(authRequest.identity, authRequest.secret)
+        val profile = authenticateUserHandler.handle(AuthenticateUser(authRequest.identity, authRequest.secret))
             ?: return AuthenticationResponse.failure()
         return AuthenticationResponse.success(profile.id, listOf(profile.role))
     }

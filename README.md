@@ -60,7 +60,7 @@ The backend now ships with a default local SQLite profile and a production Postg
   generates reactive Kotlin server interfaces and models under
   `build/generated/openapi` during compilation. For each API, implement the generated
   interface in a handwritten Micronaut controller and delegate to an injected
-  service or command handler; do not edit generated files. The `/login` endpoint
+  service or command handler; do not edit generated files. The `/api/login` endpoint
   is provided by Micronaut Security.
 - **Service and domain:** represent requests to change state as `Command`s and
   implement `CommandHandler<C, R>` in services, returning reactive types such as
@@ -77,7 +77,7 @@ The backend now ships with a default local SQLite profile and a production Postg
 
 Create an account in the UI or with `POST /api/users` using `email` and
 `password`. Passwords must be at least 12 characters and at most 72 UTF-8 bytes.
-Micronaut Security's `POST /login` accepts `username` (the email) and `password`
+Micronaut Security's `POST /api/login` accepts `username` (the email) and `password`
 and returns a one-hour access token. Send it in the `Authorization` header
 using the `Bearer` scheme when calling
 `GET /api/users/me` to retrieve the current profile. The UI keeps the session

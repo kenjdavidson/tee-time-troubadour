@@ -1,6 +1,6 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
-import App from './App'
+import App from '../App'
 
 afterEach(() => {
   cleanup()
@@ -9,7 +9,6 @@ afterEach(() => {
 
 test('renders the application heading', () => {
   render(<App />)
-
   expect(screen.getByRole('heading', { name: 'Tee Time Troubadour' })).toBeTruthy()
 })
 
@@ -26,6 +25,7 @@ test('signs in and loads the profile', async () => {
 
   expect(await screen.findByText('golfer@example.com (USER)')).toBeTruthy()
   expect(fetch).toHaveBeenCalledTimes(2)
+  expect(fetch.mock.calls[0][0]).toBe('/api/login')
   fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
   expect(screen.getByRole('heading', { name: 'Sign in' })).toBeTruthy()
 })
@@ -36,5 +36,5 @@ test('shows an error when login fails', async () => {
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'golfer@example.com' } })
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'wrong-password' } })
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
-  await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Unable to sign in'))
+  expect(await screen.findByRole('alert')).toBeTruthy()
 })

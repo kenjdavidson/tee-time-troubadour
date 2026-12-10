@@ -1,0 +1,22 @@
+package com.kenjdavidson.teetimes.users
+
+import com.kenjdavidson.teetimes.service.CommandHandler
+import jakarta.inject.Singleton
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
+import java.nio.charset.StandardCharsets
+import java.util.UUID
+
+@Singleton
+class AuthenticateUserHandler(
+    private val repository: UserAccountRepository,
+) : CommandHandler<AuthenticateUser, UserProfile?> {
+    private val encoder = BCryptPasswordEncoder()
+    private val dummyHash = encoder.encode(UUID.randomUUID().toString())
+
+    override fun handle(command: AuthenticateUser): UserProfile? {
+        val credential = repository.findCredentialByEmail(normalizeEmail(command.email))
+        val matches = encoder.matches(command.password, credential?.passwordHash ?: dummyHash)
+        if (!matches || command.password.toByteArray(StandardCharsets.UTF_8).size > 72) return null
+        return credential?.let { repository.findProfileById(it.profileId) }
+    }
+}

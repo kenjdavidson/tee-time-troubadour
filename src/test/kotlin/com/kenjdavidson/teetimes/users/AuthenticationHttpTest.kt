@@ -43,8 +43,8 @@ class AuthenticationHttpTest : DescribeSpec({
                     val profile = json.readTree(created.body())
                     profile["role"].asText() shouldBe "USER"
                     request("/api/users", registration).statusCode() shouldBe 409
-                    request("/login", """{"username":"golfer@example.com","password":"incorrect"}""").statusCode() shouldBe 401
-                    val login = request("/login", """{"username":"golfer@example.com","password":"long-enough-password"}""")
+                    request("/api/login", """{"username":"golfer@example.com","password":"incorrect"}""").statusCode() shouldBe 401
+                    val login = request("/api/login", """{"username":"golfer@example.com","password":"long-enough-password"}""")
                     login.statusCode() shouldBe 200
                     val token = json.readTree(login.body())["access_token"].asText()
                     val current = request("/api/users/me", token = token)

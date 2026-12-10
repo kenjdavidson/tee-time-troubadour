@@ -23,26 +23,29 @@ class UserAccountsTest : DescribeSpec({
                         }
                     }
                     val events = mutableListOf<UserRegistered>()
-                    val accounts = UserAccounts(dataSource, ApplicationEventPublisher { events.add(it) })
-                    val profile = accounts.handle(RegisterUser(" Golfer@Example.com ", "long-enough-password"))
+                    val repository = JdbcUserAccountRepository(dataSource)
+                    val registerUser = RegisterUserHandler(repository, ApplicationEventPublisher { events.add(it) })
+                    val authenticateUser = AuthenticateUserHandler(repository)
+                    val getUserProfile = GetUserProfileHandler(repository)
+                    val profile = registerUser.handle(RegisterUser(" Golfer@Example.com ", "long-enough-password"))
 
                     profile.email shouldBe "golfer@example.com"
                     profile.role shouldBe "USER"
-                    accounts.authenticate("GOLFER@example.com", "long-enough-password") shouldBe profile
-                    accounts.authenticate("golfer@example.com", "wrong-password").shouldBeNull()
-                    accounts.authenticate("missing@example.com", "long-enough-password").shouldBeNull()
-                    accounts.findProfile(profile.id) shouldBe profile
+                    authenticateUser.handle(AuthenticateUser("GOLFER@example.com", "long-enough-password")) shouldBe profile
+                    authenticateUser.handle(AuthenticateUser("golfer@example.com", "wrong-password")).shouldBeNull()
+                    authenticateUser.handle(AuthenticateUser("missing@example.com", "long-enough-password")).shouldBeNull()
+                    getUserProfile.handle(GetUserProfile(profile.id)) shouldBe profile
                     events shouldHaveSize 1
                     events.single().profileId shouldBe profile.id
 
                     shouldThrow<EmailAlreadyRegistered> {
-                        accounts.handle(RegisterUser("golfer@example.com", "another-long-password"))
+                        registerUser.handle(RegisterUser("golfer@example.com", "another-long-password"))
                     }
                     shouldThrow<IllegalArgumentException> {
-                        accounts.handle(RegisterUser("other@example.com", "short"))
+                        registerUser.handle(RegisterUser("other@example.com", "short"))
                     }
                     shouldThrow<IllegalArgumentException> {
-                        accounts.handle(RegisterUser("other@example.com", "a".repeat(73)))
+                        registerUser.handle(RegisterUser("other@example.com", "a".repeat(73)))
                     }
                     dataSource.connection.use { connection ->
                         connection.createStatement().use { statement ->
@@ -57,7 +60,7 @@ class UserAccountsTest : DescribeSpec({
                             statement.executeUpdate("UPDATE user_profiles SET role = 'ADMIN'")
                         }
                     }
-                    accounts.authenticate("golfer@example.com", "long-enough-password")?.role shouldBe "ADMIN"
+                    authenticateUser.handle(AuthenticateUser("golfer@example.com", "long-enough-password"))?.role shouldBe "ADMIN"
                     events shouldHaveSize 1
                 }
             } finally {

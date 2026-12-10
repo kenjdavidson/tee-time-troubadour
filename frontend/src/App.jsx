@@ -1,15 +1,13 @@
 import { useState } from 'react'
+import CreateProfileView from './components/CreateProfileView'
+import ProfileView from './components/ProfileView'
 
 function App() {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [registering, setRegistering] = useState(false)
   const [profile, setProfile] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  async function submit(event) {
-    event.preventDefault()
+  async function authenticate(email, password, registering) {
     setError('')
     setBusy(true)
     try {
@@ -21,7 +19,7 @@ function App() {
         })
         if (!registration.ok) throw new Error('Unable to create account. Check your details or sign in.')
       }
-      const login = await fetch('/login', {
+      const login = await fetch('/api/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username: email.trim().toLowerCase(), password }),
@@ -33,7 +31,6 @@ function App() {
       })
       if (!response.ok) throw new Error('Unable to load your profile.')
       setProfile(await response.json())
-      setPassword('')
     } catch (err) {
       setError(err.message || 'Unable to connect. Please try again.')
     } finally {
@@ -46,30 +43,14 @@ function App() {
       <h1>Tee Time Troubadour</h1>
       <p>Tee times, tournaments, and matches.</p>
       {profile ? (
-        <section>
-          <h2>Profile</h2>
-          <p>{profile.email} ({profile.role})</p>
-          <button type="button" onClick={() => setProfile(null)}>Sign out</button>
-        </section>
+        <ProfileView profile={profile} onSignOut={() => setProfile(null)} />
       ) : (
-        <section>
-          <h2>{registering ? 'Create account' : 'Sign in'}</h2>
-          <form onSubmit={submit}>
-            <label>
-              Email
-              <input type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
-            </label>
-            <label>
-              Password
-              <input type="password" autoComplete={registering ? 'new-password' : 'current-password'} required minLength={registering ? 12 : undefined} value={password} onChange={(event) => setPassword(event.target.value)} />
-            </label>
-            <button type="submit" disabled={busy}>{registering ? 'Create account' : 'Sign in'}</button>
-          </form>
-          {error && <p role="alert">{error}</p>}
-          <button type="button" onClick={() => { setRegistering(!registering); setError('') }}>
-            {registering ? 'Already have an account? Sign in' : 'Create an account'}
-          </button>
-        </section>
+        <CreateProfileView
+          busy={busy}
+          error={error}
+          onModeChange={() => setError('')}
+          onSubmit={authenticate}
+        />
       )}
     </main>
   )
