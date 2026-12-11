@@ -11,7 +11,8 @@ import java.sql.DriverManager
 class UserAccountsTest : DescribeSpec({
     describe("local accounts") {
         it("stores separate credentials, reconciles the profile on login and rejects invalid credentials") {
-            val database = Files.createTempFile("accounts", ".db")
+            Files.createDirectories(java.nio.file.Path.of(".local-data"))
+            val database = Files.createTempFile(java.nio.file.Path.of(".local-data"), "accounts", ".db")
             val url = "jdbc:sqlite:$database"
             val properties = mapOf(
                 "datasources.default.url" to url,
@@ -23,14 +24,18 @@ class UserAccountsTest : DescribeSpec({
                     val registerUser = context.getBean(RegisterUserHandler::class.java)
                     val authenticateUser = context.getBean(AuthenticateUserHandler::class.java)
                     val getUserProfile = context.getBean(GetUserProfileHandler::class.java)
+                    val privacy = context.getBean(ProfilePrivacyService::class.java)
                     val profile = registerUser.handle(RegisterUser(" Golfer@Example.com ", "long-enough-password"))
 
-                    profile.email shouldBe "golfer@example.com"
+                    (profile.email == "golfer@example.com") shouldBe false
                     profile.role shouldBe "USER"
                     authenticateUser.handle(AuthenticateUser("GOLFER@example.com", "long-enough-password")) shouldBe profile
                     authenticateUser.handle(AuthenticateUser("golfer@example.com", "wrong-password")).shouldBeNull()
                     authenticateUser.handle(AuthenticateUser("missing@example.com", "long-enough-password")).shouldBeNull()
                     getUserProfile.handle(GetUserProfile(profile.id)) shouldBe profile
+                    shouldThrow<IllegalArgumentException> { privacy.unmask(profile, ProfileAccess("another-user", emptySet())) }
+                    privacy.unmask(profile, ProfileAccess("another-user", setOf("ADMIN"))).email shouldBe "golfer@example.com"
+                    privacy.unmask(profile, ProfileAccess(profile.id, emptySet())).email shouldBe "golfer@example.com"
 
                     shouldThrow<EmailAlreadyRegistered> {
                         registerUser.handle(RegisterUser("golfer@example.com", "another-long-password"))

@@ -43,12 +43,17 @@ From the repository root, start the backend:
 ```sh
 mkdir -p .local-data
 export JWT_GENERATOR_SIGNATURE_SECRET="$(openssl rand -hex 32)"
+export PII_ENCRYPTION_KEY="<stable-32-byte-hex-key>"
 ./gradlew run
 ```
 
 Keep the signing secret stable across restarts if existing tokens should remain
 valid. In production, supply a strong, randomly generated secret through
 `JWT_GENERATOR_SIGNATURE_SECRET`; do not commit it.
+Generate `PII_ENCRYPTION_KEY` once with `openssl rand -hex 32` and store it
+securely. The same key is required for every application start and migration,
+including local development. Losing or changing it makes existing profile data
+and email login inaccessible; key rotation requires a separate data migration.
 
 In another terminal, start the frontend:
 
@@ -66,7 +71,8 @@ add new frontend page paths to `SpaController` when adding routes.
 
 ## Tests and lint
 
-Run backend Kotest tests with `./gradlew test -x npmBuild`. The exclusion keeps
+Run backend Kotest tests with `./gradlew test -x npmBuild`. Tests use a fixed
+test-only key unless `PII_ENCRYPTION_KEY` is provided. The exclusion keeps
 backend tests independent of the frontend production build. Run frontend React
 Testing Library tests with `cd frontend && npm ci && npm test`. Run frontend
 lint checks with `cd frontend && npm run lint`.
@@ -86,15 +92,29 @@ file is ignored by Git and persists in the workspace until removed; deleting a
 Codespace also deletes its workspace. Production uses PostgreSQL and expects
 `DATABASE_URL`, `DATABASE_USERNAME`, and `DATABASE_PASSWORD` as environment
 variables or GitHub Actions secrets. Production disables app-level migrations;
-the release workflow runs `./gradlew flywayMigrate` when a `v*` tag is pushed.
+run the **Database Migration** workflow manually before deploying the new
+application. Configure the same stable `PII_ENCRYPTION_KEY` as a production
+environment secret for the workflow and in the application environment.
+The workflow runs `./gradlew flywayMigrate -x npmBuild`; the frontend build is
+not needed for database migrations.
+
+Migration V3 encrypts existing profile data and replaces credential emails with
+keyed lookup hashes. Back up the database and key before migrating and stop
+application writes until the migration and deployment finish. SQLite enables
+secure deletion for the old tables. PostgreSQL MVCC, SQLite journals/WAL, and
+existing backups or replicas can retain historical plaintext: follow the
+database provider's secure retention, compaction and backup disposal procedures
+before claiming that historical copies have been purged. Do not discard the
+only recoverable backup until the migrated data and login have been verified.
 
 ## Backend layers
 
 - **API:** `src/main/openapi/tee-times.yml` is the source of truth. Gradle
   generates reactive Kotlin server interfaces and models under
-  `build/generated/openapi` during compilation. For each API, implement the
-  generated interface in a handwritten Micronaut controller and delegate to an
-  injected service or command handler; do not edit generated files. The
+  `build/generated/openapi` during compilation. Implement API routes in a
+  handwritten Micronaut controller and delegate to an injected service or
+  command handler; do not edit generated files. The profile controller reads
+  PATCH as raw JSON so explicit nulls remain distinguishable from omitted fields. The
   `/api/login` endpoint is provided by Micronaut Security.
 - **Service and domain:** represent requests to change state as `Command`s and
   implement `CommandHandler<C, R>` in services, returning reactive types such
@@ -118,7 +138,15 @@ Create an account in the UI or with `POST /api/users` using `email` and
 Micronaut Security's `POST /api/login` accepts `username` (the email) and `password`
 and returns a one-hour access token. Send it in the `Authorization` header
 using the `Bearer` scheme when calling `GET /api/users/me` to retrieve the
-current profile. The UI keeps the session only in memory; reloading or signing
+current profile. `PATCH /api/users/me` updates only provided fields; explicit
+null clears optional fields (including `contact_info`), while given_name and
+surname cannot be null or blank. New profiles default both names to the email.
+Contact phone types are `home` or `mobile`. Updating a handicap automatically
+sets `handicap_updated_at`, unless an explicit date-time or null is supplied;
+unrelated profile edits leave it unchanged.
+Email, names, date of birth, display name, contact details and handicap values
+are encrypted in stored profiles; credential email lookups use a keyed hash.
+The UI keeps the session only in memory; reloading or signing
 out requires another login. Tokens are not revoked on sign-out and remain valid
 until they expire.
 

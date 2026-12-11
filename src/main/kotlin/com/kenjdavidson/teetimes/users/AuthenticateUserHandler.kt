@@ -15,7 +15,7 @@ class AuthenticateUserHandler(
     private val dummyHash = encoder.encode(UUID.randomUUID().toString())
 
     override fun handle(command: AuthenticateUser): UserProfile? {
-        val credential = credentialRepository.findByEmail(normalizeEmail(command.email))
+        val credential = credentialRepository.findByEmail(PiiCrypto().emailLookup(normalizeEmail(command.email)))
         val matches = encoder.matches(command.password, credential?.passwordHash ?: dummyHash)
         if (!matches || command.password.toByteArray(StandardCharsets.UTF_8).size > 72) return null
         return credential?.let { profileRepository.findById(it.profileId).orElse(null) }

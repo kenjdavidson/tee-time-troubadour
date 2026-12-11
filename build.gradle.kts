@@ -40,6 +40,7 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    environment("PII_ENCRYPTION_KEY", System.getenv("PII_ENCRYPTION_KEY") ?: "a".repeat(64))
 }
 
 application {
@@ -59,6 +60,10 @@ flyway {
     locations = arrayOf("classpath:db/migration")
     baselineOnMigrate = true
     cleanDisabled = true
+}
+
+tasks.named("flywayMigrate") {
+    dependsOn(tasks.classes)
 }
 
 java {
