@@ -138,6 +138,40 @@ paths:
                 $ref: '#/components/schemas/UserProfile'
         '401':
           description: Authentication required
+    patch:
+      operationId: updateCurrentUser
+      tags: [Users]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: |
+                Partial profile update. Omitted fields are unchanged; explicit null clears
+                optional fields. given_name and surname cannot be null or blank.
+                contact_info accepts null to clear both fields, or an object whose
+                omitted members remain unchanged. handicap_updated_at is automatically
+                set when handicap or low_handicap changes unless explicitly supplied.
+                Supported fields: given_name (string), surname (string), dob (ISO date
+                string or null), display_name (string or null), contact_info (object
+                with phone string or null and phone_type home/mobile or null),
+                handicap (number or null), low_handicap (number or null), and
+                handicap_updated_at (ISO date-time string or null).
+              additionalProperties: true
+      responses:
+        '200':
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+        '400':
+          description: Invalid update
+        '401':
+          description: Authentication required
   /api/login:
     post:
       operationId: login
@@ -244,7 +278,7 @@ components:
           format: password
     UserProfile:
       type: object
-      required: [id, email, role]
+      required: [id, email, role, given_name, surname]
       properties:
         id:
           type: string
@@ -254,6 +288,41 @@ components:
         role:
           type: string
           enum: [USER, ADMIN]
+        given_name:
+          type: string
+        surname:
+          type: string
+        dob:
+          type: string
+          format: date
+          nullable: true
+        display_name:
+          type: string
+          nullable: true
+        contact_info:
+          $ref: '#/components/schemas/ContactInfo'
+        handicap:
+          type: number
+          format: double
+          nullable: true
+        low_handicap:
+          type: number
+          format: double
+          nullable: true
+        handicap_updated_at:
+          type: string
+          format: date-time
+          nullable: true
+    ContactInfo:
+      type: object
+      properties:
+        phone:
+          type: string
+          nullable: true
+        phone_type:
+          type: string
+          nullable: true
+          enum: [home, mobile]
     Token:
       type: object
       properties:

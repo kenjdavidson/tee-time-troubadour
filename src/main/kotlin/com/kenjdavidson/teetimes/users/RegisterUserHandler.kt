@@ -11,6 +11,7 @@ import java.util.UUID
 class RegisterUserHandler(
     private val accountRegistrationService: UserAccountRegistrationService,
     private val events: ApplicationEventPublisher<UserRegistered>,
+    private val crypto: PiiCrypto,
 ) : CommandHandler<RegisterUser, UserProfile> {
     private val encoder = BCryptPasswordEncoder()
 
@@ -26,8 +27,8 @@ class RegisterUserHandler(
             }
         }
 
-        val profile = UserProfile(UUID.randomUUID().toString(), email, "USER")
-        val credential = LocalCredential(profile.id, email, encoder.encode(password))
+        val profile = UserProfile(UUID.randomUUID().toString(), crypto.encrypt(email), "USER", crypto.encrypt(email), crypto.encrypt(email))
+        val credential = LocalCredential(profile.id, crypto.emailLookup(email), encoder.encode(password))
         accountRegistrationService.create(profile, credential)
 
         events.publishEvent(UserRegistered(profile.id))

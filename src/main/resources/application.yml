@@ -1,6 +1,6 @@
 jackson:
   serialization:
-    writeDatesAsTimestamps: false
+    write-dates-as-timestamps: false
 
 micronaut:
   application:
