@@ -52,6 +52,8 @@ class EventsHttpTest : DescribeSpec({
                     val event = json.readTree(created.body())
                     event["description"].asText() shouldBe "# Welcome\n**Golf**"
                     event["event_type"].asText() shouldBe "season"
+                    event["start_date"].asText() shouldBe "2026-04-01"
+                    event["end_date"].asText() shouldBe "2026-09-30"
                     val path = "/api/events/${event["id"].asText()}"
                     json.readTree(request("GET", path, token = token).body()) shouldBe event
                     json.readTree(request("GET", "/api/events", token = token).body())[0] shouldBe event

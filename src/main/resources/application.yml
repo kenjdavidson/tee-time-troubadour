@@ -1,3 +1,7 @@
+jackson:
+  serialization:
+    writeDatesAsTimestamps: false
+
 micronaut:
   application:
     name: tee-time-troubadour
