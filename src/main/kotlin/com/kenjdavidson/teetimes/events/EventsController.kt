@@ -17,24 +17,53 @@ import java.util.UUID
 
 @Controller
 @Secured(SecurityRule.IS_AUTHENTICATED)
-open class EventsController(private val service: EventService) : EventsApi {
+open class EventsController(
+    private val createEventHandler: CreateEventHandler,
+    private val listEventsHandler: ListEventsHandler,
+    private val getEventHandler: GetEventHandler,
+    private val updateEventHandler: UpdateEventHandler,
+    private val deleteEventHandler: DeleteEventHandler,
+) : EventsApi {
     override fun createEvent(eventInput: EventInput): Mono<HttpResponse<ApiEvent>> =
-        Mono.fromCallable<HttpResponse<ApiEvent>> { HttpResponse.created(service.create(eventInput).toApi()) }
+        Mono.fromCallable<HttpResponse<ApiEvent>> {
+            HttpResponse.created(
+                createEventHandler.handle(
+                    CreateEvent(
+                        eventInput.name,
+                        eventInput.description,
+                        eventInput.eventType.value,
+                        eventInput.startDate,
+                        eventInput.endDate,
+                    ),
+                ).toApi(),
+            )
+        }
             .subscribeOn(Schedulers.boundedElastic())
 
     override fun listEvents(): Flux<ApiEvent> =
-        Mono.fromCallable { service.list().map { it.toApi() } }
+        Mono.fromCallable { listEventsHandler.handle(ListEvents).map { it.toApi() } }
             .subscribeOn(Schedulers.boundedElastic()).flatMapMany { Flux.fromIterable(it) }
 
     override fun getEvent(id: UUID): Mono<ApiEvent> =
-        Mono.fromCallable { service.get(id).toApi() }.subscribeOn(Schedulers.boundedElastic())
+        Mono.fromCallable { getEventHandler.handle(GetEvent(id)).toApi() }.subscribeOn(Schedulers.boundedElastic())
 
     override fun updateEvent(id: UUID, eventPatch: EventPatch): Mono<ApiEvent> =
-        Mono.fromCallable { service.update(id, eventPatch).toApi() }.subscribeOn(Schedulers.boundedElastic())
+        Mono.fromCallable {
+            updateEventHandler.handle(
+                UpdateEvent(
+                    id,
+                    eventPatch.name,
+                    eventPatch.description,
+                    eventPatch.eventType?.value,
+                    eventPatch.startDate,
+                    eventPatch.endDate,
+                ),
+            ).toApi()
+        }.subscribeOn(Schedulers.boundedElastic())
 
     override fun deleteEvent(id: UUID): Mono<HttpResponse<Void>> =
         Mono.fromCallable<HttpResponse<Void>> {
-            service.delete(id)
+            deleteEventHandler.handle(DeleteEvent(id))
             HttpResponse.noContent<Void>()
         }.subscribeOn(Schedulers.boundedElastic())
 
