@@ -33,9 +33,27 @@ class UserAccountsTest : DescribeSpec({
                     authenticateUser.handle(AuthenticateUser("golfer@example.com", "wrong-password")).shouldBeNull()
                     authenticateUser.handle(AuthenticateUser("missing@example.com", "long-enough-password")).shouldBeNull()
                     getUserProfile.handle(GetUserProfile(profile.id)) shouldBe profile
-                    shouldThrow<IllegalArgumentException> { privacy.unmask(profile, ProfileAccess("another-user", emptySet())) }
+                    context.getBean(UpdateProfileService::class.java).update(
+                        profile.id,
+                        mapOf(
+                            "dob" to "1980-01-02",
+                            "display_name" to "Fairway Golfer",
+                            "contact_info" to mapOf("phone" to "555-0100", "phone_type" to "mobile"),
+                            "handicap" to 12.5,
+                        ),
+                    )
+                    val updatedProfile = getUserProfile.handle(GetUserProfile(profile.id))!!
+                    val masked = privacy.unmask(updatedProfile, ProfileAccess("another-user", emptySet()))
+                    masked.email shouldBe "********"
+                    masked.givenName shouldBe "********"
+                    masked.surname shouldBe "********"
+                    masked.dob.shouldBeNull()
+                    masked.displayName shouldBe "********"
+                    masked.contactInfo?.phone shouldBe "********"
+                    masked.contactInfo?.phoneType.shouldBeNull()
+                    masked.handicap shouldBe 12.5
                     privacy.unmask(profile, ProfileAccess("another-user", setOf("ADMIN"))).email shouldBe "golfer@example.com"
-                    privacy.unmask(profile, ProfileAccess(profile.id, emptySet())).email shouldBe "golfer@example.com"
+                    privacy.unmask(updatedProfile, ProfileAccess(profile.id, emptySet())).email shouldBe "golfer@example.com"
 
                     shouldThrow<EmailAlreadyRegistered> {
                         registerUser.handle(RegisterUser("golfer@example.com", "another-long-password"))
