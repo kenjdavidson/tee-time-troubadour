@@ -7,17 +7,19 @@ import java.time.LocalDate
 import javax.sql.DataSource
 
 @Singleton
-open class UpdateProfileService(private val dataSource: DataSource) {
+open class UpdateProfileService(
+    private val dataSource: DataSource,
+    private val crypto: PiiCrypto,
+) {
     @Transactional
     open fun update(id: String, changes: Map<String, Any?>) {
         val encrypted = linkedMapOf<String, String?>()
-        val crypto = PiiCrypto()
         fun text(column: String, value: Any?, required: Boolean = false) {
             require(value == null || value is String) { "Invalid $column" }
             val string = value as String?
             require(!required || !string.isNullOrBlank()) { "$column is required" }
             require(string == null || string.length <= 254) { "Invalid $column" }
-            encrypted[column] = crypto.encrypt(string)
+            encrypted[column] = crypto.encryptNullable(string)
         }
         for ((key, value) in changes) {
             when (key) {
@@ -32,7 +34,7 @@ open class UpdateProfileService(private val dataSource: DataSource) {
                 }
                 "handicap", "low_handicap" -> {
                     require(value == null || value is Number && value.toDouble().isFinite()) { "Invalid $key" }
-                    encrypted[key] = crypto.encrypt((value as Number?)?.toDouble()?.toString())
+                    encrypted[key] = crypto.encryptNullable((value as Number?)?.toDouble()?.toString())
                 }
                 "contact_info" -> {
                     require(value == null || value is Map<*, *>) { "Invalid contact_info" }
