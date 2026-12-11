@@ -3,6 +3,105 @@ info:
   title: Tee Time Troubadour API
   version: 0.1.0
 paths:
+  /api/events:
+    get:
+      operationId: listEvents
+      tags: [Events]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Event'
+        '401':
+          description: Authentication required
+    post:
+      operationId: createEvent
+      tags: [Events]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventInput'
+      responses:
+        '201':
+          description: Event created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '400':
+          description: Invalid event
+        '401':
+          description: Authentication required
+  /api/events/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: getEvent
+      tags: [Events]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Event
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '401':
+          description: Authentication required
+        '404':
+          description: Event not found
+    patch:
+      operationId: updateEvent
+      tags: [Events]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventPatch'
+      responses:
+        '200':
+          description: Event updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '400':
+          description: Invalid event
+        '401':
+          description: Authentication required
+        '404':
+          description: Event not found
+    delete:
+      operationId: deleteEvent
+      tags: [Events]
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Event deleted
+        '401':
+          description: Authentication required
+        '404':
+          description: Event not found
   /api/users:
     post:
       operationId: registerUser
@@ -99,6 +198,63 @@ components:
       scheme: "bearer"
       bearerFormat: JWT
   schemas:
+    EventType:
+      type: string
+      enum: [season, tournament, match, league, outing, other]
+    EventInput:
+      type: object
+      required: [name, description, event_type, start_date, end_date]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: string
+          description: Event description in Markdown
+        event_type:
+          $ref: '#/components/schemas/EventType'
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+    EventPatch:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: string
+          description: Event description in Markdown
+        event_type:
+          $ref: '#/components/schemas/EventType'
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+    Event:
+      type: object
+      required: [id, name, description, event_type, start_date, end_date]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        event_type:
+          $ref: '#/components/schemas/EventType'
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
     Registration:
       type: object
       required: [email, password]
