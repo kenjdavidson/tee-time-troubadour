@@ -5,7 +5,7 @@ import org.flywaydb.core.api.migration.BaseJavaMigration
 import org.flywaydb.core.api.migration.Context
 import java.util.Locale
 
-class V3__protect_and_extend_profiles : BaseJavaMigration() {
+class V4__protect_and_extend_profiles : BaseJavaMigration() {
     override fun migrate(context: Context) {
         val crypto = PiiCrypto.forMigration()
         val connection = context.connection
