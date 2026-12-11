@@ -133,6 +133,17 @@ Deploy behind HTTPS and configure rate limiting for registration and login at
 the gateway. Email addresses are not verified and password reset is not yet
 available.
 
+## Events API
+
+Authenticated users can list and create events at `/api/events` and retrieve,
+partially update, or delete an event at `/api/events/{id}` using GET, PATCH, and
+DELETE. All authenticated users can access all events; there are no ownership
+or role restrictions. Create requests require `name`, `description` (Markdown
+text), `event_type` (`season`, `tournament`, `match`, `league`, `outing`, or
+`other`), `start_date`, and `end_date` (ISO dates). Names must not be blank
+and the end date cannot precede the start date. PATCH accepts any subset of
+these fields; omitted or null fields remain unchanged.
+
 ## Deployment build
 
 From the repository root, run:
