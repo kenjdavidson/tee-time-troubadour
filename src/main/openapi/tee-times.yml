@@ -102,6 +102,122 @@ paths:
           description: Authentication required
         '404':
           description: Event not found
+  /api/events/{event_id}/tee-blocks:
+    parameters:
+      - name: event_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: listTeeBlocks
+      tags: [Events]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Tee blocks for the event
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TeeBlock'
+        '401':
+          description: Authentication required
+        '404':
+          description: Event not found
+    post:
+      operationId: createTeeBlock
+      tags: [Events]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeeBlockInput'
+      responses:
+        '201':
+          description: Tee block created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeeBlock'
+        '400':
+          description: Invalid tee block
+        '401':
+          description: Authentication required
+        '404':
+          description: Event not found
+  /api/events/{event_id}/tee-blocks/{id}:
+    parameters:
+      - name: event_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: getTeeBlock
+      tags: [Events]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Tee block
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeeBlock'
+        '401':
+          description: Authentication required
+        '404':
+          description: Tee block not found
+    patch:
+      operationId: updateTeeBlock
+      tags: [Events]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeeBlockPatch'
+      responses:
+        '200':
+          description: Tee block updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeeBlock'
+        '400':
+          description: Invalid tee block
+        '401':
+          description: Authentication required
+        '404':
+          description: Tee block not found
+    delete:
+      operationId: deleteTeeBlock
+      tags: [Events]
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Tee block deleted
+        '401':
+          description: Authentication required
+        '404':
+          description: Tee block not found
   /api/users:
     post:
       operationId: registerUser
@@ -255,6 +371,67 @@ components:
         end_date:
           type: string
           format: date
+    TeeBlockInput:
+      type: object
+      required: [name, date, start_time, end_time, spacing_interval]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        date:
+          type: string
+          format: date
+        start_time:
+          type: string
+          format: time
+        end_time:
+          type: string
+          format: time
+        spacing_interval:
+          type: integer
+          minimum: 1
+    TeeBlockPatch:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        date:
+          type: string
+          format: date
+        start_time:
+          type: string
+          format: time
+        end_time:
+          type: string
+          format: time
+        spacing_interval:
+          type: integer
+          minimum: 1
+    TeeBlock:
+      type: object
+      required: [id, event_id, name, date, start_time, end_time, spacing_interval]
+      properties:
+        id:
+          type: string
+          format: uuid
+        event_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        date:
+          type: string
+          format: date
+        start_time:
+          type: string
+          format: time
+        end_time:
+          type: string
+          format: time
+        spacing_interval:
+          type: integer
+          minimum: 1
     Registration:
       type: object
       required: [email, password]
