@@ -9,4 +9,4 @@
 
 ## Scope
 
-These conventions are intended for the event and tee-block domain work currently in this repository and should be followed for related additions.
+These conventions apply across the whole project and should be followed for all new domain work and related refactors, not just the event and tee-block areas.
