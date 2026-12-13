@@ -8,9 +8,17 @@ import jakarta.inject.Singleton
 open class DeleteEventHandler(
     private val getEventHandler: GetEventHandler,
     private val repository: EventRepository,
+    private val teeBlockRepository: TeeBlockRepository? = null,
 ) : CommandHandler<DeleteEvent, Unit> {
     @Transactional
     override open fun handle(command: DeleteEvent) {
-        repository.delete(getEventHandler.handle(GetEvent(command.id)))
+        val event = getEventHandler.handle(GetEvent(command.id))
+        if (teeBlockRepository != null) {
+            val blocks = teeBlockRepository.findByEventId(event.id)
+            if (blocks.isNotEmpty()) {
+                teeBlockRepository.deleteAll(blocks)
+            }
+        }
+        repository.delete(event)
     }
 }

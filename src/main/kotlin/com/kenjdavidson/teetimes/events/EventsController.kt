@@ -1,12 +1,17 @@
 package com.kenjdavidson.teetimes.events
 
-import com.kenjdavidson.teetimes.api.EventsApi
 import com.kenjdavidson.teetimes.api.model.Event as ApiEvent
 import com.kenjdavidson.teetimes.api.model.EventInput
 import com.kenjdavidson.teetimes.api.model.EventPatch
 import com.kenjdavidson.teetimes.api.model.EventType
 import io.micronaut.http.HttpResponse
+import io.micronaut.http.annotation.Body
 import io.micronaut.http.annotation.Controller
+import io.micronaut.http.annotation.Delete
+import io.micronaut.http.annotation.Get
+import io.micronaut.http.annotation.Patch
+import io.micronaut.http.annotation.PathVariable
+import io.micronaut.http.annotation.Post
 import io.micronaut.security.annotation.Secured
 import io.micronaut.security.rules.SecurityRule
 import reactor.core.publisher.Flux
@@ -23,8 +28,9 @@ open class EventsController(
     private val getEventHandler: GetEventHandler,
     private val updateEventHandler: UpdateEventHandler,
     private val deleteEventHandler: DeleteEventHandler,
-) : EventsApi {
-    override fun createEvent(eventInput: EventInput): Mono<HttpResponse<ApiEvent>> =
+) {
+    @Post("/api/events")
+    open fun createEvent(@Body eventInput: EventInput): Mono<HttpResponse<ApiEvent>> =
         Mono.fromCallable<HttpResponse<ApiEvent>> {
             HttpResponse.created(
                 createEventHandler.handle(
@@ -40,14 +46,17 @@ open class EventsController(
         }
             .subscribeOn(Schedulers.boundedElastic())
 
-    override fun listEvents(): Flux<ApiEvent> =
+    @Get("/api/events")
+    open fun listEvents(): Flux<ApiEvent> =
         Mono.fromCallable { listEventsHandler.handle(ListEvents).map { it.toApi() } }
             .subscribeOn(Schedulers.boundedElastic()).flatMapMany { Flux.fromIterable(it) }
 
-    override fun getEvent(id: UUID): Mono<ApiEvent> =
+    @Get("/api/events/{id}")
+    open fun getEvent(@PathVariable id: UUID): Mono<ApiEvent> =
         Mono.fromCallable { getEventHandler.handle(GetEvent(id)).toApi() }.subscribeOn(Schedulers.boundedElastic())
 
-    override fun updateEvent(id: UUID, eventPatch: EventPatch): Mono<ApiEvent> =
+    @Patch("/api/events/{id}")
+    open fun updateEvent(@PathVariable id: UUID, @Body eventPatch: EventPatch): Mono<ApiEvent> =
         Mono.fromCallable {
             updateEventHandler.handle(
                 UpdateEvent(
@@ -61,7 +70,8 @@ open class EventsController(
             ).toApi()
         }.subscribeOn(Schedulers.boundedElastic())
 
-    override fun deleteEvent(id: UUID): Mono<HttpResponse<Void>> =
+    @Delete("/api/events/{id}")
+    open fun deleteEvent(@PathVariable id: UUID): Mono<HttpResponse<Void>> =
         Mono.fromCallable<HttpResponse<Void>> {
             deleteEventHandler.handle(DeleteEvent(id))
             HttpResponse.noContent<Void>()

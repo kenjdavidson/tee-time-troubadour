@@ -37,6 +37,47 @@ private class EventRepositoryDouble {
     } as EventRepository
 }
 
+private class TeeBlockRepositoryDouble {
+    val blocks = linkedMapOf<String, TeeBlock>()
+    var writes = 0
+
+    val repository = Proxy.newProxyInstance(
+        TeeBlockRepository::class.java.classLoader,
+        arrayOf(TeeBlockRepository::class.java),
+    ) { _, method, args ->
+        when (method.name) {
+            "findByEventId" -> blocks.values.filter { it.eventId == args[0] as String }.toList()
+            "findByEventIdAndId" -> Optional.ofNullable(
+                blocks[(args[1] as String)]?.takeIf { it.eventId == args[0] as String },
+            )
+            "save" -> {
+                val block = args[0] as TeeBlock
+                writes++
+                blocks[block.id] = block
+                block
+            }
+            "update" -> {
+                val block = args[0] as TeeBlock
+                writes++
+                blocks[block.id] = block
+                block
+            }
+            "delete" -> {
+                writes++
+                blocks.remove((args[0] as TeeBlock).id)
+                null
+            }
+            "deleteAll" -> {
+                writes += (args[0] as Iterable<TeeBlock>).count()
+                val ids = (args[0] as Iterable<TeeBlock>).map { it.id }
+                ids.forEach(blocks::remove)
+                null
+            }
+            else -> error("Unexpected repository call: ${method.name}")
+        }
+    } as TeeBlockRepository
+}
+
 class EventHandlersTest : DescribeSpec({
     val start = LocalDate.parse("2026-04-01")
     val end = LocalDate.parse("2026-09-30")
@@ -158,6 +199,67 @@ class EventHandlersTest : DescribeSpec({
                 handler.handle(DeleteEvent(UUID.randomUUID()))
             }.status shouldBe HttpStatus.NOT_FOUND
             store.writes shouldBe 0
+        }
+
+        it("removes tee blocks when deleting an event") {
+            val eventStore = EventRepositoryDouble()
+            val blockStore = TeeBlockRepositoryDouble()
+            val eventId = UUID.randomUUID()
+            val event = Event(eventId.toString(), "Season", "Original", "season", start.toString(), end.toString())
+            eventStore.events[event.id] = event
+            val block = TeeBlock(
+                UUID.randomUUID().toString(),
+                eventId.toString(),
+                "Morning",
+                start.toString(),
+                "08:00:00",
+                "09:00:00",
+                15,
+            )
+            blockStore.blocks[block.id] = block
+
+            DeleteEventHandler(GetEventHandler(eventStore.repository), eventStore.repository, blockStore.repository)
+                .handle(DeleteEvent(eventId))
+
+            eventStore.events.containsKey(event.id) shouldBe false
+            blockStore.blocks.containsKey(block.id) shouldBe false
+        }
+    }
+
+    describe("tee block operations") {
+        it("creates and deletes a tee block in event context") {
+            val eventStore = EventRepositoryDouble()
+            val blockStore = TeeBlockRepositoryDouble()
+            val eventId = UUID.randomUUID()
+            eventStore.events[eventId.toString()] = Event(
+                eventId.toString(),
+                "Season",
+                "Original",
+                "season",
+                start.toString(),
+                end.toString(),
+            )
+
+            val created = CreateTeeBlockHandler(GetEventHandler(eventStore.repository), blockStore.repository)
+                .handle(
+                    CreateTeeBlock(
+                        eventId,
+                        "Morning",
+                        start.toString(),
+                        "08:00:00",
+                        "09:00:00",
+                        15,
+                    ),
+                )
+
+            created.eventId shouldBe eventId.toString()
+            created.name shouldBe "Morning"
+            blockStore.blocks[created.id] shouldBe created
+
+            DeleteTeeBlockHandler(GetTeeBlockHandler(GetEventHandler(eventStore.repository), blockStore.repository), blockStore.repository)
+                .handle(DeleteTeeBlock(eventId, UUID.fromString(created.id)))
+
+            blockStore.blocks.containsKey(created.id) shouldBe false
         }
     }
 })
