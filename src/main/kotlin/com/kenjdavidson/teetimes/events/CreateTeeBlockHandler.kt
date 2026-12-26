@@ -13,7 +13,7 @@ open class CreateTeeBlockHandler(
     @Transactional
     override fun handle(command: CreateTeeBlock): TeeBlock {
         getEventHandler.handle(GetEvent(command.eventId))
-        val block = TeeBlock(
+        val block = TeeBlock.create(
             UUID.randomUUID().toString(),
             command.eventId.toString(),
             command.name,
@@ -22,7 +22,6 @@ open class CreateTeeBlockHandler(
             command.endTime,
             command.spacingInterval,
         )
-        block.validate()
         return repository.save(block)
     }
 }

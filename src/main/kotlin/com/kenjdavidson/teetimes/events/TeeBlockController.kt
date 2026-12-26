@@ -3,7 +3,9 @@ package com.kenjdavidson.teetimes.events
 import com.kenjdavidson.teetimes.api.model.TeeBlock as ApiTeeBlock
 import com.kenjdavidson.teetimes.api.model.TeeBlockInput
 import com.kenjdavidson.teetimes.api.model.TeeBlockPatch
+import com.kenjdavidson.teetimes.domain.DomainRuleViolation
 import io.micronaut.http.HttpResponse
+import io.micronaut.http.HttpStatus
 import io.micronaut.http.annotation.Body
 import io.micronaut.http.annotation.Controller
 import io.micronaut.http.annotation.Delete
@@ -11,12 +13,12 @@ import io.micronaut.http.annotation.Get
 import io.micronaut.http.annotation.Patch
 import io.micronaut.http.annotation.PathVariable
 import io.micronaut.http.annotation.Post
+import io.micronaut.http.exceptions.HttpStatusException
 import io.micronaut.security.annotation.Secured
 import io.micronaut.security.rules.SecurityRule
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
 import reactor.core.scheduler.Schedulers
-import java.time.LocalDate
 import java.util.UUID
 
 @Controller
@@ -33,18 +35,20 @@ open class TeeBlockController(
     open fun createTeeBlock(@PathVariable("event_id") eventId: UUID, @Body teeBlockInput: TeeBlockInput): Mono<HttpResponse<ApiTeeBlock>> =
         Mono.fromCallable<HttpResponse<ApiTeeBlock>> {
             getEventHandler.handle(GetEvent(eventId))
-            HttpResponse.created(
-                createTeeBlockHandler.handle(
-                    CreateTeeBlock(
-                        eventId,
-                        teeBlockInput.name,
-                        teeBlockInput.date.toString(),
-                        teeBlockInput.startTime,
-                        teeBlockInput.endTime,
-                        teeBlockInput.spacingInterval,
-                    ),
-                ).toApi(),
-            )
+            translateDomainRules {
+                HttpResponse.created(
+                    createTeeBlockHandler.handle(
+                        CreateTeeBlock(
+                            eventId,
+                            teeBlockInput.name,
+                            teeBlockInput.date.toString(),
+                            teeBlockInput.startTime,
+                            teeBlockInput.endTime,
+                            teeBlockInput.spacingInterval,
+                        ),
+                    ).toApi(),
+                )
+            }
         }.subscribeOn(Schedulers.boundedElastic())
 
     @Get("/api/events/{event_id}/tee-blocks")
@@ -61,17 +65,19 @@ open class TeeBlockController(
     open fun updateTeeBlock(@PathVariable("event_id") eventId: UUID, @PathVariable id: UUID, @Body teeBlockPatch: TeeBlockPatch): Mono<ApiTeeBlock> =
         Mono.fromCallable {
             getEventHandler.handle(GetEvent(eventId))
-            updateTeeBlockHandler.handle(
-                UpdateTeeBlock(
-                    eventId,
-                    id,
-                    teeBlockPatch.name,
-                    teeBlockPatch.date?.toString(),
-                    teeBlockPatch.startTime,
-                    teeBlockPatch.endTime,
-                    teeBlockPatch.spacingInterval,
-                ),
-            ).toApi()
+            translateDomainRules {
+                updateTeeBlockHandler.handle(
+                    UpdateTeeBlock(
+                        eventId,
+                        id,
+                        teeBlockPatch.name,
+                        teeBlockPatch.date?.toString(),
+                        teeBlockPatch.startTime,
+                        teeBlockPatch.endTime,
+                        teeBlockPatch.spacingInterval,
+                    ),
+                ).toApi()
+            }
         }.subscribeOn(Schedulers.boundedElastic())
 
     @Delete("/api/events/{event_id}/tee-blocks/{id}")
@@ -85,10 +91,16 @@ open class TeeBlockController(
     private fun TeeBlock.toApi() = ApiTeeBlock(
         UUID.fromString(id),
         UUID.fromString(eventId),
-        name,
-        LocalDate.parse(date),
-        startTime,
-        endTime,
-        spacingInterval,
+        name.value,
+        schedule.date,
+        schedule.start.toString(),
+        schedule.end.toString(),
+        spacingInterval.minutes,
     )
+}
+
+private inline fun <T> translateDomainRules(block: () -> T): T = try {
+    block()
+} catch (error: DomainRuleViolation) {
+    throw HttpStatusException(HttpStatus.BAD_REQUEST, error.message)
 }

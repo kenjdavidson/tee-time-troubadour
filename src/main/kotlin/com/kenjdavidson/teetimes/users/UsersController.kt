@@ -37,7 +37,7 @@ open class UsersController(
             try {
                 val command = RegisterUser(registration.email, registration.password)
                 val profile = registerUserHandler.handle(command)
-                val email = normalizeEmail(registration.email)
+                val email = EmailAddress.of(registration.email).value
                 HttpResponse.created(ApiUserProfile(UUID.fromString(profile.id), email, UserProfileRole.valueOf(profile.role), email, email))
             } catch (e: EmailAlreadyRegistered) {
                 throw HttpStatusException(HttpStatus.CONFLICT, "Email already registered")
@@ -68,7 +68,7 @@ open class UsersController(
                 } catch (_: com.fasterxml.jackson.core.JsonProcessingException) {
                     throw IllegalArgumentException("Invalid update")
                 }
-                updateProfile.update(access.subject, changes)
+                updateProfile.update(access.subject, ProfilePatch.fromRequest(changes))
                 getUserProfileHandler.handle(GetUserProfile(access.subject))?.let { privacy.unmask(it, access) }
                     ?: throw HttpStatusException(HttpStatus.UNAUTHORIZED, "Authentication required")
             } catch (e: IllegalArgumentException) {

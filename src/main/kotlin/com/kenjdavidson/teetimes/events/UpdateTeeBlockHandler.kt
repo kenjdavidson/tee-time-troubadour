@@ -12,14 +12,13 @@ open class UpdateTeeBlockHandler(
     @Transactional
     override fun handle(command: UpdateTeeBlock): TeeBlock {
         val current = getTeeBlockHandler.handle(GetTeeBlock(command.eventId, command.id))
-        val updated = current.copy(
-            name = command.name ?: current.name,
-            date = command.date ?: current.date,
-            startTime = command.startTime ?: current.startTime,
-            endTime = command.endTime ?: current.endTime,
-            spacingInterval = command.spacingInterval ?: current.spacingInterval,
+        val updated = current.update(
+            command.name,
+            command.date,
+            command.startTime,
+            command.endTime,
+            command.spacingInterval,
         )
-        updated.validate()
         return repository.update(updated)
     }
 }

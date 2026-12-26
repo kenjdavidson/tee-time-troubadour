@@ -16,9 +16,7 @@ class RegisterUserHandler(
     private val encoder = BCryptPasswordEncoder()
 
     override fun handle(command: RegisterUser): UserProfile {
-        val email = normalizeEmail(command.email).also {
-            require(isValidEmail(it)) { "Invalid email address" }
-        }
+        val email = EmailAddress.of(command.email).value
 
         val password = command.password.also {
             val passwordBytes = it.toByteArray(StandardCharsets.UTF_8)

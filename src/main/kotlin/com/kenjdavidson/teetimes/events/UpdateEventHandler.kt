@@ -12,14 +12,13 @@ open class UpdateEventHandler(
     @Transactional
     override open fun handle(command: UpdateEvent): Event {
         val current = getEventHandler.handle(GetEvent(command.id))
-        val updated = current.copy(
-            name = command.name ?: current.name,
-            description = command.description ?: current.description,
-            eventType = command.eventType ?: current.eventType,
-            startDate = command.startDate?.toString() ?: current.startDate,
-            endDate = command.endDate?.toString() ?: current.endDate,
+        val updated = current.update(
+            command.name,
+            command.description,
+            command.eventType,
+            command.startDate,
+            command.endDate,
         )
-        updated.validate()
         return repository.update(updated)
     }
 }

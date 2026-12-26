@@ -4,7 +4,9 @@ import com.kenjdavidson.teetimes.api.model.Event as ApiEvent
 import com.kenjdavidson.teetimes.api.model.EventInput
 import com.kenjdavidson.teetimes.api.model.EventPatch
 import com.kenjdavidson.teetimes.api.model.EventType
+import com.kenjdavidson.teetimes.domain.DomainRuleViolation
 import io.micronaut.http.HttpResponse
+import io.micronaut.http.HttpStatus
 import io.micronaut.http.annotation.Body
 import io.micronaut.http.annotation.Controller
 import io.micronaut.http.annotation.Delete
@@ -12,6 +14,7 @@ import io.micronaut.http.annotation.Get
 import io.micronaut.http.annotation.Patch
 import io.micronaut.http.annotation.PathVariable
 import io.micronaut.http.annotation.Post
+import io.micronaut.http.exceptions.HttpStatusException
 import io.micronaut.security.annotation.Secured
 import io.micronaut.security.rules.SecurityRule
 import reactor.core.publisher.Flux
@@ -32,17 +35,19 @@ open class EventsController(
     @Post("/api/events")
     open fun createEvent(@Body eventInput: EventInput): Mono<HttpResponse<ApiEvent>> =
         Mono.fromCallable<HttpResponse<ApiEvent>> {
-            HttpResponse.created(
-                createEventHandler.handle(
-                    CreateEvent(
-                        eventInput.name,
-                        eventInput.description,
-                        eventInput.eventType.value,
-                        eventInput.startDate,
-                        eventInput.endDate,
-                    ),
-                ).toApi(),
-            )
+            translateDomainRules {
+                HttpResponse.created(
+                    createEventHandler.handle(
+                        CreateEvent(
+                            eventInput.name,
+                            eventInput.description,
+                            eventInput.eventType.value,
+                            eventInput.startDate,
+                            eventInput.endDate,
+                        ),
+                    ).toApi(),
+                )
+            }
         }
             .subscribeOn(Schedulers.boundedElastic())
 
@@ -58,16 +63,18 @@ open class EventsController(
     @Patch("/api/events/{id}")
     open fun updateEvent(@PathVariable id: UUID, @Body eventPatch: EventPatch): Mono<ApiEvent> =
         Mono.fromCallable {
-            updateEventHandler.handle(
-                UpdateEvent(
-                    id,
-                    eventPatch.name,
-                    eventPatch.description,
-                    eventPatch.eventType?.value,
-                    eventPatch.startDate,
-                    eventPatch.endDate,
-                ),
-            ).toApi()
+            translateDomainRules {
+                updateEventHandler.handle(
+                    UpdateEvent(
+                        id,
+                        eventPatch.name,
+                        eventPatch.description,
+                        eventPatch.eventType?.value,
+                        eventPatch.startDate,
+                        eventPatch.endDate,
+                    ),
+                ).toApi()
+            }
         }.subscribeOn(Schedulers.boundedElastic())
 
     @Delete("/api/events/{id}")
@@ -78,7 +85,13 @@ open class EventsController(
         }.subscribeOn(Schedulers.boundedElastic())
 
     private fun Event.toApi() = ApiEvent(
-        UUID.fromString(id), name, description, EventType.fromValue(eventType),
-        LocalDate.parse(startDate), LocalDate.parse(endDate),
+        UUID.fromString(id), name.value, description, EventType.fromValue(eventType.value),
+        dateRange.start, dateRange.end,
     )
+}
+
+private inline fun <T> translateDomainRules(block: () -> T): T = try {
+    block()
+} catch (error: DomainRuleViolation) {
+    throw HttpStatusException(HttpStatus.BAD_REQUEST, error.message)
 }
