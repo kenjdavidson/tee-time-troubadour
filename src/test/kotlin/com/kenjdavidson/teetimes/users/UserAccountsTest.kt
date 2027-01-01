@@ -35,12 +35,12 @@ class UserAccountsTest : DescribeSpec({
                     getUserProfile.handle(GetUserProfile(profile.id)) shouldBe profile
                     context.getBean(UpdateProfileService::class.java).update(
                         profile.id,
-                        mapOf(
+                        ProfilePatch.fromRequest(mapOf(
                             "dob" to "1980-01-02",
                             "display_name" to "Fairway Golfer",
                             "contact_info" to mapOf("phone" to "555-0100", "phone_type" to "mobile"),
                             "handicap" to 12.5,
-                        ),
+                        )),
                     )
                     val updatedProfile = getUserProfile.handle(GetUserProfile(profile.id))!!
                     val masked = privacy.unmask(updatedProfile, ProfileAccess("another-user", emptySet()))

@@ -34,9 +34,9 @@ data class TeeBlockResponse(
 internal fun TeeBlock.toApi(): TeeBlockResponse = TeeBlockResponse(
     UUID.fromString(id),
     UUID.fromString(eventId),
-    name,
-    LocalDate.parse(date),
-    LocalTime.parse(startTime),
-    LocalTime.parse(endTime),
-    spacingInterval,
+    name.value,
+    schedule.date,
+    schedule.start,
+    schedule.end,
+    spacingInterval.minutes,
 )

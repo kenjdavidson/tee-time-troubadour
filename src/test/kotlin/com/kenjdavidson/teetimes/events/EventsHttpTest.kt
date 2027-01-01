@@ -71,6 +71,19 @@ class EventsHttpTest : DescribeSpec({
                     request("POST", "/api/events", input.replace("2026-09-30", "2026-03-31"), token).statusCode() shouldBe 400
                     request("POST", "/api/events", input.replace("season", "unknown"), token).statusCode() shouldBe 400
                     request("POST", "/api/events", """{"name":"Incomplete"}""", token).statusCode() shouldBe 400
+
+                    val teeBlocksPath = "/api/events/${event["id"].asText()}/tee-blocks"
+                    val blockInput = """{"name":"Morning","date":"2026-04-01","start_time":"08:00","end_time":"09:00","spacing_interval":15}"""
+                    val blockResponse = request("POST", teeBlocksPath, blockInput, token)
+                    blockResponse.statusCode() shouldBe 201
+                    val block = json.readTree(blockResponse.body())
+                    block["name"].asText() shouldBe "Morning"
+                    block["spacing_interval"].asInt() shouldBe 15
+                    json.readTree(request("GET", teeBlocksPath, token = token).body())[0] shouldBe block
+                    val blockPath = "$teeBlocksPath/${block["id"].asText()}"
+                    request("PATCH", blockPath, """{"end_time":"07:00"}""", token).statusCode() shouldBe 400
+                    request("PATCH", blockPath, """{"name":"Afternoon"}""", token).statusCode() shouldBe 200
+                    request("DELETE", blockPath, token = token).statusCode() shouldBe 204
                     request("DELETE", path, token = token).statusCode() shouldBe 204
                     for (method in listOf("GET", "PATCH", "DELETE")) {
                         request(method, path, if (method == "PATCH") "{}" else null, token).statusCode() shouldBe 404
